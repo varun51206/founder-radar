@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOUNDER RADAR — Venture Intelligence Workstation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Apache ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #05070b;
+            color: #d1d5db;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+        .glow-green {
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+        }
+        .terminal-grid {
+            border-color: #111827;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-xs">
+
+    <!-- TOP HEADER / STATUS BAR -->
+    <header class="bg-[#090d16] border-b border-[#1f2937] px-4 py-2 flex items-center justify-between shrink-0 select-none">
+        <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-2">
+                <span class="text-emerald-500 font-bold text-sm tracking-wider glow-green">FOUNDER RADAR</span>
+                <span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-1 py-0.5 rounded text-[10px] animate-pulse">LIVE▮</span>
+            </div>
+            <nav class="flex space-x-1" id="main-nav">
+                <button onclick="switchTab('radar')" id="nav-radar" class="px-3 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">1.0 RADAR/SEARCH</button>
+                <button onclick="switchTab('thesis')" id="nav-thesis" class="px-3 py-1 rounded hover:bg-gray-800 text-gray-400">2.0 THESIS BUILDER</button>
+                <button onclick="switchTab('watchlist')" id="nav-watchlist" class="px-3 py-1 rounded hover:bg-gray-800 text-gray-400">3.0 WATCHLIST</button>
+                <button onclick="switchTab('backtest')" id="nav-backtest" class="px-3 py-1 rounded hover:bg-gray-800 text-gray-400">4.0 BACKTESTING</button>
+                <button onclick="switchTab('weekly')" id="nav-weekly" class="px-3 py-1 rounded hover:bg-gray-800 text-gray-400">5.0 WEEKLY BRIEF</button>
+            </nav>
+        </div>
+        <div class="flex items-center space-x-4 text-gray-500">
+            <div class="flex items-center space-x-1">
+                <span class="text-gray-600">THESIS:</span>
+                <span class="text-gray-300" id="active-thesis-name">General Tech Fund</span>
+            </div>
+            <span>|</span>
+            <div class="flex items-center space-x-1">
+                <span class="text-gray-600">DB STATUS:</span>
+                <span class="text-emerald-500">NOMINAL</span>
+            </div>
+            <span>|</span>
+            <div id="clock" class="text-gray-400">UTC: --:--:--</div>
+        </div>
+    </header>
+
+    <!-- MAIN DASHBOARD CONTENT AREA -->
+    <main class="flex-grow flex overflow-hidden">
+        
+        <!-- ================= TAB: RADAR & SEARCH ================= -->
+        <section id="tab-radar" class="flex-grow flex overflow-hidden">
+            <!-- Left Filter & List Panel -->
+            <div class="w-7/12 border-r border-[#1f2937] flex flex-col h-full bg-[#05070b]">
+                <!-- Search Filters -->
+                <div class="p-3 border-b border-[#1f2937] bg-[#070b13] flex flex-wrap gap-2 items-center">
+                    <input type="text" id="search-query" onkeyup="loadCandidates()" placeholder="Search name, location, role..." class="bg-[#0b0f19] border border-[#1f2937] rounded px-2 py-1 text-gray-300 focus:outline-none focus:border-emerald-500 w-48 text-[11px]">
+                    
+                    <select id="filter-sector" onchange="loadCandidates()" class="bg-[#0b0f19] border border-[#1f2937] rounded px-2 py-1 text-gray-300 text-[11px]">
+                        <option value="">All Sectors</option>
+                        <option value="FinTech">FinTech</option>
+                        <option value="SaaS">SaaS</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Developer Tools">Developer Tools</option>
+                        <option value="AI Infrastructure">AI Infrastructure</option>
+                    </select>
+
+                    <select id="filter-archetype" onchange="loadCandidates()" class="bg-[#0b0f19] border border-[#1f2937] rounded px-2 py-1 text-gray-300 text-[11px]">
+                        <option value="">All Archetypes</option>
+                        <option value="Operator → Founder">Operator → Founder</option>
+                        <option value="Technical Builder">Technical Builder</option>
+                        <option value="Researcher → Founder">Researcher → Founder</option>
+                        <option value="Repeat Founder">Repeat Founder</option>
+                    </select>
+
+                    <select id="filter-velocity" onchange="loadCandidates()" class="bg-[#0b0f19] border border-[#1f2937] rounded px-2 py-1 text-gray-300 text-[11px]">
+                        <option value="">All Velocities</option>
+                        <option value="UP_3">↑↑↑ Critical</option>
+                        <option value="UP_2">↑↑ High</option>
+                        <option value="UP_1">↑ Emerging</option>
+                        <option value="STABLE">Stable</option>
+                    </select>
+
+                    <div class="flex items-center space-x-1 bg-[#0b0f19] border border-[#1f2937] px-2 py-1 rounded">
+                        <span class="text-gray-500 text-[10px]">Min Score:</span>
+                        <input type="number" id="filter-min-score" onchange="loadCandidates()" value="0" min="0" max="100" class="bg-transparent border-none focus:outline-none text-emerald-400 w-8 text-center text-[11px]">
+                    </div>
+
+                    <button onclick="resetFilters()" class="px-2 py-1 rounded border border-[#1f2937] text-gray-400 hover:text-white hover:bg-gray-800">Clear</button>
+                </div>
+
+                <!-- Live Tape statistics -->
+                <div class="bg-[#090d16]/50 border-b border-[#1f2937] px-3 py-1 flex items-center justify-between text-gray-500 text-[10px]">
+                    <div>TRACKED: <span id="stat-total" class="text-emerald-500 font-bold">--</span></div>
+                    <div>HIGH POTENTIAL (FES &ge; 80): <span id="stat-high" class="text-emerald-400 font-bold">--</span></div>
+                    <div>EMERGING: <span id="stat-emerging" class="text-yellow-500">--</span></div>
+                    <div>HIGH VELOCITY: <span id="stat-velocity" class="text-cyan-400">--</span></div>
+                </div>
+
+                <!-- Table List -->
+                <div class="flex-grow overflow-y-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-[#080d16] text-gray-400 border-b border-[#1f2937] uppercase text-[10px] sticky top-0">
+                                <th class="p-3 w-16 text-center">FES</th>
+                                <th class="p-3 w-12 text-center">VEL</th>
+                                <th class="p-3">Candidate & Target Profile</th>
+                                <th class="p-3">Current Location</th>
+                                <th class="p-3">Primary Domains</th>
+                                <th class="p-3 text-right">Thesis Relevance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="candidate-rows">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right Profile & Evidence Panel -->
+            <div class="w-5/12 flex flex-col h-full bg-[#070b13] overflow-y-auto" id="profile-detail-panel">
+                <div class="p-6 text-center text-gray-600 my-auto" id="no-selection-msg">
+                    <p class="text-sm font-bold tracking-wider mb-2">NO CANDIDATE SELECTED</p>
+                    <p>Select a profile from the Radar list to initialize the Venture Sourcing Terminal.</p>
+                </div>
+                
+                <!-- Detailed view (hidden by default, shown when candidate is selected) -->
+                <div class="hidden flex flex-col space-y-4 p-4" id="detailed-profile-view">
+                    <!-- Profile Header Block -->
+                    <div class="bg-[#0b121e] border border-[#1f2937] p-4 rounded relative">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h2 class="text-lg font-bold text-white" id="prof-name">Arjun Mehta</h2>
+                                <p class="text-emerald-400 font-medium text-xs mt-0.5" id="prof-role">Senior Product Manager @ PayFlow India</p>
+                                <p class="text-gray-500 text-[10px] mt-1 flex items-center space-x-1">
+                                    <span id="prof-location">Bengaluru, India</span>
+                                    <span>•</span>
+                                    <span id="prof-education">IIT Bombay</span>
+                                </p>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-gray-500 text-[9px] uppercase tracking-wider">Emergence Score</div>
+                                <div class="text-3xl font-bold text-emerald-400" id="prof-score">87</div>
+                                <div class="text-[10px] mt-1 font-semibold flex justify-end items-center space-x-1">
+                                    <span class="text-gray-400">Velocity:</span>
+                                    <span id="prof-velocity" class="text-emerald-400">↑↑↑</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mini Quick Action Row -->
+                        <div class="mt-4 pt-3 border-t border-[#1f2937]/50 flex items-center justify-between">
+                            <button id="watchlist-btn" onclick="toggleWatchlist()" class="px-3 py-1 rounded bg-[#090d16] hover:bg-gray-800 text-gray-300 border border-[#1f2937] font-medium flex items-center space-x-1">
+                                <span>+ Add to Watchlist</span>
+                            </button>
+                            <span class="text-gray-600 text-[10px]" id="prof-confidence-pill">Data Confidence: HIGH</span>
+                        </div>
+                    </div>
+
+                    <!-- Why Now Block -->
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <h3 class="text-emerald-400 font-bold uppercase tracking-wider text-[10px] mb-2 border-b border-[#1f2937] pb-1">⚡ WHY NOW? (RECENT TRANSITIONS)</h3>
+                        <ul class="list-decimal list-inside space-y-1.5 text-gray-300 leading-relaxed" id="prof-why-now">
+                            <!-- Dynamic why now bullets -->
+                        </ul>
+                    </div>
+
+                    <!-- Founder Hypothesis & Alternate Hypotheses -->
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <h3 class="text-yellow-500 font-bold uppercase tracking-wider text-[10px] mb-2 border-b border-[#1f2937] pb-1">🎯 EMERGENCE HYPOTHESIS</h3>
+                        <div class="mb-3">
+                            <div class="text-[10px] text-gray-500">Core Sourcing Thesis:</div>
+                            <p class="text-gray-200 mt-1 italic" id="hyp-thesis">Potential operator-to-founder transition in FinTech APIs and Developer workflows.</p>
+                        </div>
+                        <div class="mb-3">
+                            <div class="text-[10px] text-gray-500">Hypothesis Confidence:</div>
+                            <div class="w-full bg-gray-800 h-2.5 rounded-full mt-1.5 overflow-hidden">
+                                <div id="hyp-conf-bar" class="bg-emerald-500 h-full rounded-full" style="width: 75%"></div>
+                            </div>
+                            <div class="flex justify-between text-[9px] text-gray-500 mt-1">
+                                <span>Low Confidence</span>
+                                <span id="hyp-conf-text" class="text-emerald-400 font-bold">75%</span>
+                                <span>High</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-gray-500">Alternative Hypotheses:</div>
+                            <ul class="list-disc list-inside mt-1 space-y-1 text-gray-400" id="hyp-alts">
+                                <li>Internal innovation builder at a corporate scaleup</li>
+                                <li>Active consultant or freelance advisory developer</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Score Breakdown Matrix -->
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <h3 class="text-gray-400 font-bold uppercase tracking-wider text-[10px] mb-2 border-b border-[#1f2937] pb-1">📊 SIGNAL CONVERGENCE BREAKDOWN</h3>
+                        <div class="grid grid-cols-2 gap-2 mt-2" id="score-breakdown-grid">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Timeline events -->
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <h3 class="text-emerald-400 font-bold uppercase tracking-wider text-[10px] mb-2 border-b border-[#1f2937] pb-1">📅 CANDIDATE TEMPORAL TIMELINE</h3>
+                        <div class="relative pl-4 space-y-4 border-l border-[#1f2937] mt-3" id="timeline-flow">
+                            <!-- Timeline elements -->
+                        </div>
+                    </div>
+
+                    <!-- Relationship Graphs & Connectors -->
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <h3 class="text-cyan-400 font-bold uppercase tracking-wider text-[10px] mb-2 border-b border-[#1f2937] pb-1">🔗 RELATIONSHIP PATHS (WARM ACCESS)</h3>
+                        <div class="space-y-3 mt-2" id="warm-paths-list">
+                            <!-- Relationship paths list -->
+                        </div>
+                    </div>
+
+                    <!-- Internal Analyst Notes -->
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <h3 class="text-gray-400 font-bold uppercase tracking-wider text-[10px] mb-2 border-b border-[#1f2937] pb-1">✍️ INTERNAL ANALYST NOTES</h3>
+                        <textarea id="analyst-notes" rows="3" placeholder="Record feedback, meetings notes, or specific thesis mappings..." class="w-full bg-[#0b0f19] border border-[#1f2937] rounded p-2 text-gray-300 focus:outline-none focus:border-emerald-500 mt-2 text-[11px]"></textarea>
+                        <button onclick="saveNotes()" class="mt-2 w-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 py-1.5 rounded hover:bg-emerald-500/20 font-bold">SAVE NOTES</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: THESIS BUILDER ================= -->
+        <section id="tab-thesis" class="flex-grow hidden p-6 overflow-y-auto">
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Header -->
+                <div class="border-b border-[#1f2937] pb-3">
+                    <h2 class="text-lg font-bold text-white uppercase tracking-wider">Venture Investment Thesis Builder</h2>
+                    <p class="text-gray-500 mt-1">Configure your VC sourcing criteria. Candidates will be ranked based on how closely they fit your thesis criteria separately from their general Emergence score.</p>
+                </div>
+
+                <!-- Two-Column Form and Grid -->
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="bg-[#090d16] border border-[#1f2937] p-4 rounded space-y-4">
+                        <h3 class="text-emerald-400 font-bold uppercase tracking-wider border-b border-[#1f2937] pb-1 mb-2">Create Investment Thesis</h3>
+                        
+                        <div>
+                            <label class="block text-gray-500 mb-1">Thesis Name</label>
+                            <input type="text" id="thesis-name" placeholder="e.g. AI SaaS Sourcing Thesis" class="w-full bg-[#05070b] border border-[#1f2937] rounded px-3 py-1.5 text-gray-300 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-500 mb-1">Target Sectors (comma-separated)</label>
+                            <input type="text" id="thesis-sectors" placeholder="AI Infrastructure, SaaS, DevTools" class="w-full bg-[#05070b] border border-[#1f2937] rounded px-3 py-1.5 text-gray-300 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-500 mb-1">Target Locations (comma-separated)</label>
+                            <input type="text" id="thesis-locations" placeholder="Bengaluru, Delhi NCR, Mumbai" class="w-full bg-[#05070b] border border-[#1f2937] rounded px-3 py-1.5 text-gray-300 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-500 mb-1">Preferred Archetypes</label>
+                            <div class="grid grid-cols-2 gap-2 mt-1">
+                                <label class="flex items-center space-x-2 text-gray-400">
+                                    <input type="checkbox" name="archetype-check" value="Operator → Founder" checked class="accent-emerald-500">
+                                    <span>Operator → Founder</span>
+                                </label>
+                                <label class="flex items-center space-x-2 text-gray-400">
+                                    <input type="checkbox" name="archetype-check" value="Technical Builder" checked class="accent-emerald-500">
+                                    <span>Technical Builder</span>
+                                </label>
+                                <label class="flex items-center space-x-2 text-gray-400">
+                                    <input type="checkbox" name="archetype-check" value="Researcher → Founder" class="accent-emerald-500">
+                                    <span>Researcher → Founder</span>
+                                </label>
+                                <label class="flex items-center space-x-2 text-gray-400">
+                                    <input type="checkbox" name="archetype-check" value="Repeat Founder" checked class="accent-emerald-500">
+                                    <span>Repeat Founder</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-gray-500 mb-1">Funding Stages</label>
+                                <input type="text" id="thesis-stages" placeholder="STEALTH, PRE_SEED, SEED" class="w-full bg-[#05070b] border border-[#1f2937] rounded px-3 py-1.5 text-gray-300 focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-gray-500 mb-1">Cheque Size Range</label>
+                                <input type="text" id="thesis-cheque" placeholder="e.g. $1M-$5M" class="w-full bg-[#05070b] border border-[#1f2937] rounded px-3 py-1.5 text-gray-300 focus:outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+
+                        <button onclick="submitThesis()" class="w-full bg-emerald-500 text-black py-2 rounded hover:bg-emerald-400 font-bold uppercase tracking-wider">Create Sourcing Thesis</button>
+                    </div>
+
+                    <div class="bg-[#090d16] border border-[#1f2937] p-4 rounded flex flex-col">
+                        <h3 class="text-cyan-400 font-bold uppercase tracking-wider border-b border-[#1f2937] pb-1 mb-3">Thesis Prioritization Matrix (2D View)</h3>
+                        <!-- 2D matrix chart -->
+                        <div class="flex-grow min-h-[300px] flex items-center justify-center relative bg-[#05070b] border border-[#1f2937] rounded" id="matrix-chart-container">
+                            <div id="matrix-chart" class="w-full h-full min-h-[300px]"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Existing Theses -->
+                <div class="bg-[#090d16] border border-[#1f2937] p-4 rounded">
+                    <h3 class="text-gray-400 font-bold uppercase tracking-wider border-b border-[#1f2937] pb-1 mb-3">Active Sourcing Theses</h3>
+                    <div class="grid grid-cols-2 gap-4" id="thesis-cards">
+                        <!-- Thesis cards go here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: WATCHLIST ================= -->
+        <section id="tab-watchlist" class="flex-grow hidden p-6 overflow-y-auto">
+            <div class="max-w-6xl mx-auto space-y-6">
+                <div class="border-b border-[#1f2937] pb-3">
+                    <h2 class="text-lg font-bold text-white uppercase tracking-wider">Candidate Watchlist</h2>
+                    <p class="text-gray-500 mt-1">Monitor early signal changes, score adjustments, and recruitment activities of saved emerging profiles over time.</p>
+                </div>
+
+                <!-- Deltas view -->
+                <div class="bg-[#090d16] border border-emerald-500/20 p-4 rounded">
+                    <h3 class="text-emerald-400 font-bold uppercase tracking-wider text-[11px] mb-3 flex items-center space-x-2">
+                        <span>⚡ LIVE ALERTS: SIGNAL VELOCITY SHIFTS</span>
+                    </h3>
+                    <div class="space-y-2" id="watchlist-alerts">
+                        <!-- Alerts are rendered here -->
+                        <div class="text-gray-600 italic">No score modifications detected in your watchlist in the past 14 days.</div>
+                    </div>
+                </div>
+
+                <!-- Table View -->
+                <div class="bg-[#090d16] border border-[#1f2937] rounded overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-[#080d16] text-gray-400 border-b border-[#1f2937] uppercase text-[10px]">
+                                <th class="p-3 w-16 text-center">Score</th>
+                                <th class="p-3 w-20 text-center">Score Delta</th>
+                                <th class="p-3">Candidate</th>
+                                <th class="p-3">Role</th>
+                                <th class="p-3">Current Company</th>
+                                <th class="p-3">Added Date</th>
+                                <th class="p-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="watchlist-rows">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: BACKTESTING ================= -->
+        <section id="tab-backtest" class="flex-grow hidden p-6 overflow-y-auto">
+            <div class="max-w-5xl mx-auto space-y-6">
+                <!-- Header -->
+                <div class="border-b border-[#1f2937] pb-3">
+                    <h2 class="text-lg font-bold text-white uppercase tracking-wider">Platform Backtesting Sandbox</h2>
+                    <p class="text-gray-500 mt-1">Backtest Founder Radar scoring thresholds and signals on historical cohorts who successfully raised institutional funding from 2023 to 2026. Check precision, recall rates, and false positives.</p>
+                </div>
+
+                <!-- Summary Statistics -->
+                <div class="grid grid-cols-4 gap-4">
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <div class="text-gray-500 text-[10px] uppercase">T-6m Precision</div>
+                        <div class="text-3xl font-bold text-emerald-400 mt-1" id="bt-precision">--%</div>
+                        <p class="text-gray-600 text-[9px] mt-1">Detections leading to VC funding.</p>
+                    </div>
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <div class="text-gray-500 text-[10px] uppercase">T-6m Recall</div>
+                        <div class="text-3xl font-bold text-emerald-400 mt-1" id="bt-recall-6m">--%</div>
+                        <p class="text-gray-600 text-[9px] mt-1">Successful early identification.</p>
+                    </div>
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <div class="text-gray-500 text-[10px] uppercase">T-3m Recall</div>
+                        <div class="text-3xl font-bold text-cyan-400 mt-1" id="bt-recall-3m">--%</div>
+                        <p class="text-gray-600 text-[9px] mt-1">Sourcing rate close to funding.</p>
+                    </div>
+                    <div class="bg-[#090d16] border border-[#1f2937] p-3 rounded">
+                        <div class="text-gray-500 text-[10px] uppercase">Median Lead Time</div>
+                        <div class="text-3xl font-bold text-yellow-500 mt-1" id="bt-lead-time">-- Months</div>
+                        <p class="text-gray-600 text-[9px] mt-1">Lead time before funding PR.</p>
+                    </div>
+                </div>
+
+                <!-- Charts / Plots -->
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="bg-[#090d16] border border-[#1f2937] p-4 rounded flex flex-col">
+                        <h3 class="text-emerald-400 font-bold uppercase tracking-wider text-[10px] mb-3">Cohort Score Trajectory (T-12m to T-3m)</h3>
+                        <div id="bt-trajectory-chart" class="w-full h-64 bg-[#05070b] border border-[#1f2937] rounded"></div>
+                    </div>
+                    <div class="bg-[#090d16] border border-[#1f2937] p-4 rounded flex flex-col">
+                        <h3 class="text-yellow-500 font-bold uppercase tracking-wider text-[10px] mb-3">False Positive Categorization Index</h3>
+                        <div id="bt-fp-chart" class="w-full h-64 bg-[#05070b] border border-[#1f2937] rounded"></div>
+                    </div>
+                </div>
+
+                <!-- Detailed Cohort Results Table -->
+                <div class="bg-[#090d16] border border-[#1f2937] p-4 rounded">
+                    <h3 class="text-gray-400 font-bold uppercase tracking-wider text-[10px] border-b border-[#1f2937] pb-1 mb-3">Cohort Reconstruction Audit</h3>
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-[#080d16] text-gray-500 border-b border-[#1f2937] uppercase text-[9px]">
+                                <th class="p-2">Name</th>
+                                <th class="p-2">Funded Status</th>
+                                <th class="p-2 text-center">Score (T-12m)</th>
+                                <th class="p-2 text-center">Score (T-6m)</th>
+                                <th class="p-2 text-center">Score (T-3m)</th>
+                                <th class="p-2">Detection Result</th>
+                                <th class="p-2">FP Classification</th>
+                            </tr>
+                        </thead>
+                        <tbody id="backtest-rows">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: WEEKLY BRIEF ================= -->
+        <section id="tab-weekly" class="flex-grow hidden p-6 overflow-y-auto">
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Header -->
+                <div class="border-b border-[#1f2937] pb-3 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-bold text-white uppercase tracking-wider">FOUNDER RADAR WEEKLY REPORT</h2>
+                        <p class="text-gray-500 mt-1">Intelligence brief of developer migrations, corporate departures, and signal clusters in the Indian tech ecosystem.</p>
+                    </div>
+                    <button onclick="window.print()" class="bg-emerald-500 text-black px-4 py-1.5 rounded font-bold hover:bg-emerald-400">PRINT / EXPORT REPORT</button>
+                </div>
+
+                <!-- Report document body -->
+                <div class="bg-[#090d16] border border-[#1f2937] p-8 rounded shadow-2xl space-y-6 text-gray-300 leading-relaxed text-[11px]" id="weekly-report-doc">
+                    <div class="text-center space-y-2 border-b border-[#1f2937] pb-6">
+                        <div class="text-xs text-emerald-400 font-bold uppercase tracking-wider">WEEKLY VENTURE INTELLIGENCE BRIEF</div>
+                        <h1 class="text-2xl font-bold text-white">THE EMERGING FOUNDER RADAR — INDIA</h1>
+                        <div class="text-gray-500 text-[10px]" id="report-date-str">AUGUST 25, 2026 • ISSUE #34</div>
+                    </div>
+
+                    <!-- Executive Summary -->
+                    <div class="space-y-2">
+                        <h2 class="text-emerald-400 text-xs font-bold uppercase border-b border-[#1f2937] pb-1">1. Executive Summary</h2>
+                        <p>This week, the Founder Radar platform analyzed 15 signal changes across our index of early operators. We identified <strong>3 distinct founder transitions</strong>, <strong>2 emerging domain clusters in AI infrastructure</strong>, and <strong>1 major company diaspora</strong>. Evidence indicates elevated developer building velocity and job departures in Bengaluru-based SaaS startups.</p>
+                    </div>
+
+                    <!-- Key Transitions -->
+                    <div class="space-y-3">
+                        <h2 class="text-emerald-400 text-xs font-bold uppercase border-b border-[#1f2937] pb-1">2. Key Founder Transitions Detected</h2>
+                        <div class="space-y-3" id="weekly-transitions">
+                            <!-- Dynamic transitions -->
+                        </div>
+                    </div>
+
+                    <!-- Emerging Clusters -->
+                    <div class="space-y-2">
+                        <h2 class="text-emerald-400 text-xs font-bold uppercase border-b border-[#1f2937] pb-1">3. Diaspora Highlight: PayFlow India</h2>
+                        <p>PayFlow India is displaying characteristics of an active founder diaspora environment. In the past 12 months, 4 technical leads and senior operators have departed the firm, with 3 launching independent projects in FinTech APIs and developer tools. This is a significant cluster that warrants direct investor attention.</p>
+                    </div>
+
+                    <!-- Sourcing Opportunities -->
+                    <div class="space-y-2">
+                        <h2 class="text-emerald-400 text-xs font-bold uppercase border-b border-[#1f2937] pb-1">4. Priority Sourcing Paths</h2>
+                        <p>Through network relationship analysis, the Warm Path Engine indicates highly accessible paths to the following priority candidates this week:</p>
+                        <ul class="list-disc list-inside space-y-1 text-gray-300">
+                            <li><strong>Arjun Mehta (DevFlow Systems)</strong>: Warm route through portfolio co-founder <strong>Kunal Verma (Apex AI)</strong>. Prior working relationship at Razorpay/PayFlow.</li>
+                            <li><strong>Priya Sharma (ClinixFlow)</strong>: Shared research advisor at IISc Bangalore. Recommendation: coordinate initial introduction via Academic Council.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Limits & Methodology -->
+                    <div class="text-gray-500 text-[10px] pt-6 border-t border-[#1f2937] leading-normal">
+                        <strong>Methodology Note:</strong> Signals are compiled rules-based and audited for convergence. No LLM summaries are generated without citing validated TIER_1 and TIER_2 sources. For detailed evidence trails, access the search database.
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER TAPE -->
+    <footer class="bg-[#05070b] border-t border-[#1f2937] px-4 py-1.5 flex items-center justify-between text-[10px] text-gray-500 select-none shrink-0">
+        <div>SYSTEM STATUS: NOMINAL (LATENCY: 42ms)</div>
+        <div class="animate-pulse text-emerald-500">SYSTEM SECURE · ENCRYPTED CONNECTION</div>
+        <div>© 2026 FOUNDER RADAR INTELLIGENCE SYSTEMS</div>
+    </footer>
+
+    <!-- JAVASCRIPT WORKSPACE CLIENT -->
+    <script>
+        let currentTab = 'radar';
+        let candidates = [];
+        let watchlist = [];
+        let selectedCandidate = null;
+
+        // Clock Update
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = 'LOCAL: ' + now.toLocaleTimeString() + ' | UTC: ' + now.toISOString().substr(11, 8);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Tab Management
+        function switchTab(tabId) {
+            document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('#main-nav button').forEach(el => {
+                el.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'border', 'border-emerald-500/20', 'font-medium');
+                el.classList.add('hover:bg-gray-800', 'text-gray-400');
+            });
+            
+            const btn = document.getElementById(`nav-${tabId}`);
+            btn.classList.remove('hover:bg-gray-800', 'text-gray-400');
+            btn.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border', 'border-emerald-500/20', 'font-medium');
+            
+            currentTab = tabId;
+            
+            if (tabId === 'radar') {
+                loadCandidates();
+            } else if (tabId === 'thesis') {
+                loadTheses();
+            } else if (tabId === 'watchlist') {
+                loadWatchlist();
+            } else if (tabId === 'backtest') {
+                loadBacktesting();
+            } else if (tabId === 'weekly') {
+                loadWeeklyReport();
+            }
+        }
+
+        // Fetch Radar Stats
+        async function fetchRadarStats() {
+            try {
+                const res = await fetch('/api/radar');
+                const data = await res.json();
+                document.getElementById('stat-total').innerText = data.stats.total_tracked;
+                document.getElementById('stat-high').innerText = data.stats.high_potential;
+                document.getElementById('stat-emerging').innerText = data.stats.emerging;
+                document.getElementById('stat-velocity').innerText = data.stats.high_velocity;
+            } catch (err) {
+                console.error("Error loading radar stats:", err);
+            }
+        }
+
+        // Load Candidates Table
+        async function loadCandidates() {
+            await fetchRadarStats();
+            
+            const sector = document.getElementById('filter-sector').value;
+            const archetype = document.getElementById('filter-archetype').value;
+            const velocity = document.getElementById('filter-velocity').value;
+            const minScore = document.getElementById('filter-min-score').value;
+            const query = document.getElementById('search-query').value;
+
+            let url = `/api/people?min_score=${minScore}`;
+            if (sector) url += `&sector=${encodeURIComponent(sector)}`;
+            if (archetype) url += `&archetype=${encodeURIComponent(archetype)}`;
+            if (velocity) url += `&velocity=${encodeURIComponent(velocity)}`;
+
+            try {
+                const res = await fetch(url);
+                candidates = await res.json();
+                
+                // Filter locally by search query if any
+                let filtered = candidates;
+                if (query) {
+                    const q = query.toLowerCase();
+                    filtered = candidates.filter(c => 
+                        c.full_name.toLowerCase().includes(q) ||
+                        (c.location || "").toLowerCase().includes(q) ||
+                        (c.current_role || "").toLowerCase().includes(q)
+                    );
+                }
+
+                const tbody = document.getElementById('candidate-rows');
+                tbody.innerHTML = '';
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-500">NO CANDS MATCHING CRITERIA</td></tr>`;
+                    return;
+                }
+
+                filtered.forEach(c => {
+                    const scoreColor = c.emergence_score >= 80 ? 'text-emerald-400' : c.emergence_score >= 50 ? 'text-yellow-500' : 'text-gray-400';
+                    const velLabel = c.signal_velocity === '↑↑↑' ? '<span class="text-emerald-500 font-bold">↑↑↑</span>' : c.signal_velocity === '↑↑' ? '<span class="text-emerald-400">↑↑</span>' : c.signal_velocity === '↑' ? '<span class="text-emerald-300">↑</span>' : '<span class="text-gray-500">Stable</span>';
+                    const domainsBadge = (c.domains || []).slice(0, 3).map(d => `<span class="bg-gray-800 text-gray-400 px-1.5 py-0.5 rounded text-[9px] mr-1 border border-gray-700">${d}</span>`).join('');
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = `border-b border-[#1f2937] hover:bg-[#0b121e] cursor-pointer transition ${selectedCandidate && selectedCandidate.id === c.id ? 'bg-[#0b121e]' : ''}`;
+                    tr.onclick = () => selectCandidate(c.id);
+                    
+                    tr.innerHTML = `
+                        <td class="p-3 font-bold text-center ${scoreColor} text-[11px]">${c.emergence_score}</td>
+                        <td class="p-3 text-center">${velLabel}</td>
+                        <td class="p-3">
+                            <div class="text-gray-200 font-medium text-[11px]">${c.full_name}</div>
+                            <div class="text-gray-500 text-[10px] mt-0.5">${c.current_role}</div>
+                        </td>
+                        <td class="p-3 text-gray-400">${c.location}</td>
+                        <td class="p-3">${domainsBadge}</td>
+                        <td class="p-3 text-right text-emerald-400 font-bold">${c.thesis_relevance}%</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error("Error loading candidates:", err);
+            }
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-sector').value = '';
+            document.getElementById('filter-archetype').value = '';
+            document.getElementById('filter-velocity').value = '';
+            document.getElementById('filter-min-score').value = '0';
+            document.getElementById('search-query').value = '';
+            loadCandidates();
+        }
+
+        // Select Candidate and Load details
+        async function selectCandidate(candId) {
+            try {
+                const res = await fetch(`/api/people/${candId}`);
+                const data = await res.json();
+                
+                selectedCandidate = data.profile;
+                
+                document.getElementById('no-selection-msg').classList.add('hidden');
+                document.getElementById('detailed-profile-view').classList.remove('hidden');
+
+                // Render Header
+                document.getElementById('prof-name').innerText = selectedCandidate.full_name;
+                document.getElementById('prof-role').innerText = `${selectedCandidate.current_role} @ ${selectedCandidate.current_company || 'Stealth/Independent'}`;
+                document.getElementById('prof-location').innerText = `${selectedCandidate.location}, ${selectedCandidate.country}`;
+                
+                const eduText = (selectedCandidate.education && selectedCandidate.education.length > 0) ? selectedCandidate.education[0].school : 'N/A';
+                document.getElementById('prof-education').innerText = eduText;
+                
+                document.getElementById('prof-score').innerText = selectedCandidate.emergence_score;
+                document.getElementById('prof-velocity').innerText = selectedCandidate.signal_velocity;
+                document.getElementById('prof-confidence-pill').innerText = `DATA CONFIDENCE: ${selectedCandidate.confidence}`;
+
+                // Watchlist Button State
+                const wlBtn = document.getElementById('watchlist-btn');
+                if (selectedCandidate.is_watched) {
+                    wlBtn.innerHTML = `<span>✓ Watching</span>`;
+                    wlBtn.className = "px-3 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium flex items-center space-x-1";
+                } else {
+                    wlBtn.innerHTML = `<span>+ Add to Watchlist</span>`;
+                    wlBtn.className = "px-3 py-1 rounded bg-[#090d16] hover:bg-gray-800 text-gray-300 border border-[#1f2937] font-medium flex items-center space-x-1";
+                }
+
+                // Hypothesis
+                document.getElementById('hyp-thesis').innerText = data.hypothesis.thesis;
+                document.getElementById('hyp-conf-bar').style.width = `${data.hypothesis.confidence}%`;
+                document.getElementById('hyp-conf-text').innerText = `${data.hypothesis.confidence}%`;
+                
+                const altsUl = document.getElementById('hyp-alts');
+                altsUl.innerHTML = '';
+                data.hypothesis.alternatives.forEach(alt => {
+                    altsUl.innerHTML += `<li>${alt}</li>`;
+                });
+
+                // Render Score Breakdown
+                const s = selectedCandidate.signals;
+                const grid = document.getElementById('score-breakdown-grid');
+                grid.innerHTML = `
+                    <div class="bg-[#0b0f19] border border-[#1f2937] p-2 rounded">
+                        <span class="text-gray-500 block text-[9px]">Builder Signal</span>
+                        <span class="text-emerald-400 font-bold text-sm">${s.builder}/20</span>
+                    </div>
+                    <div class="bg-[#0b0f19] border border-[#1f2937] p-2 rounded">
+                        <span class="text-gray-500 block text-[9px]">Transition Signal</span>
+                        <span class="text-emerald-400 font-bold text-sm">${s.transition}/20</span>
+                    </div>
+                    <div class="bg-[#0b0f19] border border-[#1f2937] p-2 rounded">
+                        <span class="text-gray-500 block text-[9px]">Domain Depth</span>
+                        <span class="text-emerald-400 font-bold text-sm">${s.domain}/15</span>
+                    </div>
+                    <div class="bg-[#0b0f19] border border-[#1f2937] p-2 rounded">
+                        <span class="text-gray-500 block text-[9px]">Execution Velocity</span>
+                        <span class="text-emerald-400 font-bold text-sm">${s.velocity}/15</span>
+                    </div>
+                    <div class="bg-[#0b0f19] border border-[#1f2937] p-2 rounded">
+                        <span class="text-gray-500 block text-[9px]">External Validation</span>
+                        <span class="text-emerald-400 font-bold text-sm">${s.validation}/10</span>
+                    </div>
+                    <div class="bg-[#0b0f19] border border-[#1f2937] p-2 rounded">
+                        <span class="text-gray-500 block text-[9px]">Network Signal</span>
+                        <span class="text-emerald-400 font-bold text-sm">${s.network}/10</span>
+                    </div>
+                `;
+
+                // Load Timeline
+                const timelineRes = await fetch(`/api/people/${candId}/timeline`);
+                const timeline = await timelineRes.json();
+                
+                const tFlow = document.getElementById('timeline-flow');
+                tFlow.innerHTML = '';
+                
+                // Why now bullets (last 3 elements from timeline)
+                const whyUl = document.getElementById('prof-why-now');
+                whyUl.innerHTML = '';
+                const keyChanges = timeline.filter(t => t.event_type !== 'JOINED_COMPANY').slice(0, 4);
+                keyChanges.forEach(kc => {
+                    whyUl.innerHTML += `<li>${kc.description}</li>`;
+                });
+                
+                if (whyUl.innerHTML === '') {
+                    whyUl.innerHTML = `<li>No significant transition signals in the last 90 days.</li>`;
+                }
+
+                timeline.forEach(e => {
+                    const badgeColor = e.event_type.includes('LEFT') ? 'bg-red-950 text-red-400 border border-red-800' : e.event_type.includes('LAUNCH') || e.event_type.includes('REGISTERED') ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-gray-800 text-gray-400 border border-gray-700';
+                    
+                    const div = document.createElement('div');
+                    div.className = "relative mb-3";
+                    div.innerHTML = `
+                        <span class="absolute -left-[21px] top-1 w-2.5 h-2.5 bg-[#05070b] border border-emerald-500 rounded-full"></span>
+                        <div class="flex items-center justify-between text-[9px] text-gray-500">
+                            <span>${e.event_date}</span>
+                            <span class="${badgeColor} px-1 rounded uppercase">${e.event_type}</span>
+                        </div>
+                        <p class="text-gray-200 mt-1">${e.description}</p>
+                        ${e.evidences.map(ev => `
+                            <div class="mt-1 bg-[#0b0f19] border border-[#1f2937]/50 rounded p-1.5 text-[9px] text-gray-400">
+                                <div class="flex justify-between font-bold">
+                                    <span class="text-emerald-500">SOURCE: ${ev.source_title}</span>
+                                    <span class="text-gray-500">${ev.source_type}</span>
+                                </div>
+                                <p class="mt-0.5 italic">"${ev.excerpt}"</p>
+                            </div>
+                        `).join('')}
+                    `;
+                    tFlow.appendChild(div);
+                });
+
+                // Warm Paths
+                const pathsList = document.getElementById('warm-paths-list');
+                pathsList.innerHTML = '';
+                data.paths.forEach(p => {
+                    const strColor = p.strength >= 75 ? 'text-emerald-400' : p.strength >= 45 ? 'text-yellow-500' : 'text-gray-400';
+                    pathsList.innerHTML += `
+                        <div class="border border-[#1f2937] rounded bg-[#0b0f19] p-2.5">
+                            <div class="flex justify-between">
+                                <span class="font-bold text-gray-200">${p.connector_name}</span>
+                                <span class="${strColor} font-bold text-[10px]">${p.strength_label} (${p.strength}%)</span>
+                            </div>
+                            <div class="text-gray-500 text-[10px] mt-0.5">${p.connector_role}</div>
+                            <p class="text-gray-300 mt-1.5"><strong class="text-gray-400 text-[10px]">Context:</strong> ${p.why}</p>
+                            <p class="text-gray-300 mt-1"><strong class="text-gray-400 text-[10px]">Access Route:</strong> ${p.suggested_approach}</p>
+                        </div>
+                    `;
+                });
+
+                // Highlight Row in candidate table
+                document.querySelectorAll('#candidate-rows tr').forEach(row => {
+                    row.classList.remove('bg-[#0b121e]');
+                });
+                
+            } catch (err) {
+                console.error("Error loading candidate detail:", err);
+            }
+        }
+
+        // Toggle Watchlist
+        async function toggleWatchlist() {
+            if (!selectedCandidate) return;
+            
+            const url = '/api/watchlist';
+            if (selectedCandidate.is_watched) {
+                await fetch(`/api/watchlist/${selectedCandidate.id}`, { method: 'DELETE' });
+            } else {
+                await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ person_id: selectedCandidate.id })
+                });
+            }
+            selectCandidate(selectedCandidate.id);
+        }
+
+        // Save Notes LocalStorage Mock
+        function saveNotes() {
+            if (!selectedCandidate) return;
+            const notes = document.getElementById('analyst-notes').value;
+            localStorage.setItem(`notes_${selectedCandidate.id}`, notes);
+            alert("Analyst notes saved successfully to terminal workspace.");
+        }
+
+        // ================= THESIS WORKSPACE =================
+        async function loadTheses() {
+            try {
+                const res = await fetch('/api/thesis');
+                const list = await res.json();
+                
+                const cards = document.getElementById('thesis-cards');
+                cards.innerHTML = '';
+                
+                list.forEach(t => {
+                    cards.innerHTML += `
+                        <div class="bg-[#0b0f19] border border-[#1f2937] rounded p-4 relative">
+                            <h4 class="text-emerald-400 font-bold text-sm">${t.name}</h4>
+                            <div class="text-gray-500 text-[10px] mt-1">CHEQUE SIZE: ${t.cheque_range}</div>
+                            <div class="grid grid-cols-2 gap-2 mt-3 text-[10px] text-gray-400">
+                                <div><strong>SECTORS:</strong> ${(t.sectors || []).join(', ')}</div>
+                                <div><strong>LOCATIONS:</strong> ${(t.locations || []).join(', ')}</div>
+                                <div><strong>ARCHETYPES:</strong> ${(t.archetypes || []).join(', ')}</div>
+                                <div><strong>STAGES:</strong> ${(t.stages || []).join(', ')}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // Generate 2D Sourcing Fit Map (Emergence vs Thesis fit)
+                const peopleRes = await fetch('/api/people');
+                const peopleList = await peopleRes.json();
+                
+                render2DMatrix(peopleList);
+            } catch (err) {
+                console.error("Error loading theses:", err);
+            }
+        }
+
+        async function submitThesis() {
+            const name = document.getElementById('thesis-name').value;
+            const sectors = document.getElementById('thesis-sectors').value.split(',').map(s => s.trim());
+            const locations = document.getElementById('thesis-locations').value.split(',').map(s => s.trim());
+            const stages = document.getElementById('thesis-stages').value.split(',').map(s => s.trim());
+            const cheque = document.getElementById('thesis-cheque').value;
+            
+            const archChecks = document.querySelectorAll('input[name="archetype-check"]:checked');
+            const archetypes = Array.from(archChecks).map(c => c.value);
+
+            if (!name) {
+                alert("Thesis name required.");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/thesis', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        sectors: sectors,
+                        locations: locations,
+                        stages: stages,
+                        archetypes: archetypes,
+                        cheque_range: cheque
+                    })
+                });
+                
+                if (res.ok) {
+                    alert("Investment thesis created and saved.");
+                    loadTheses();
+                }
+            } catch (err) {
+                console.error("Error creating thesis:", err);
+            }
+        }
+
+        function render2DMatrix(people) {
+            const chartDom = document.getElementById('matrix-chart');
+            const myChart = echarts.init(chartDom, 'dark');
+            
+            const data = people.map(p => [p.emergence_score, p.thesis_relevance, p.full_name]);
+            
+            const option = {
+                backgroundColor: '#05070b',
+                title: {
+                    text: 'Sourcing Prioritization Grid',
+                    left: 'center',
+                    textStyle: { color: '#888', fontSize: 11, fontFamily: 'JetBrains Mono' }
+                },
+                tooltip: {
+                    formatter: function (params) {
+                        return `${params.data[2]}<br/>Emergence: ${params.data[0]}<br/>Thesis Fit: ${params.data[1]}%`;
+                    }
+                },
+                xAxis: {
+                    name: 'Emergence Score',
+                    splitLine: { lineStyle: { type: 'dashed', color: '#1f2937' } },
+                    axisLabel: { color: '#6b7280', fontSize: 9 }
+                },
+                yAxis: {
+                    name: 'Thesis Fit %',
+                    splitLine: { lineStyle: { type: 'dashed', color: '#1f2937' } },
+                    axisLabel: { color: '#6b7280', fontSize: 9 }
+                },
+                series: [{
+                    name: 'Candidates',
+                    type: 'scatter',
+                    data: data,
+                    symbolSize: 12,
+                    itemStyle: {
+                        color: function(params) {
+                            if (params.data[0] >= 80 && params.data[1] >= 75) return '#10b981'; // Priority (High/High)
+                            if (params.data[0] >= 80) return '#06b6d4'; // High Emerging / Low Fit
+                            if (params.data[1] >= 75) return '#f59e0b'; // Low Emerging / High Fit
+                            return '#6b7280'; // Watch
+                        }
+                    },
+                    markLine: {
+                        silent: true,
+                        lineStyle: { type: 'dashed', color: '#374151' },
+                        data: [
+                            { xAxis: 70 },
+                            { yAxis: 50 }
+                        ]
+                    }
+                }]
+            };
+            
+            myChart.setOption(option);
+        }
+
+        // ================= WATCHLIST =================
+        async function loadWatchlist() {
+            try {
+                const res = await fetch('/api/watchlist');
+                const list = await res.json();
+                
+                const tbody = document.getElementById('watchlist-rows');
+                tbody.innerHTML = '';
+                
+                if (list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-gray-500">NO CANDIDATES IN WATCHLIST</td></tr>`;
+                    return;
+                }
+
+                list.forEach(item => {
+                    const p = item.person;
+                    const changeColor = item.score_change > 0 ? 'text-emerald-400 font-bold' : item.score_change < 0 ? 'text-red-400 font-bold' : 'text-gray-500';
+                    const changeSymbol = item.score_change > 0 ? `+${item.score_change}` : item.score_change;
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = "border-b border-[#1f2937] hover:bg-[#0b121e] text-[11px]";
+                    tr.innerHTML = `
+                        <td class="p-3 text-center font-bold text-emerald-400">${p.emergence_score}</td>
+                        <td class="p-3 text-center ${changeColor}">${changeSymbol}</td>
+                        <td class="p-3 font-medium text-gray-200">${p.full_name}</td>
+                        <td class="p-3 text-gray-400">${p.current_role}</td>
+                        <td class="p-3 text-gray-400">${p.current_company || 'Independent'}</td>
+                        <td class="p-3 text-gray-500">${item.added_at.substr(0,10)}</td>
+                        <td class="p-3 text-right">
+                            <button onclick="removeWatchlist('${p.id}')" class="text-red-400 hover:text-red-500">Remove</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                // Load Alerts
+                const alertsRes = await fetch('/api/watchlist/changes');
+                const alerts = await alertsRes.json();
+                
+                const alertsDiv = document.getElementById('watchlist-alerts');
+                if (alerts.length > 0) {
+                    alertsDiv.innerHTML = '';
+                    alerts.forEach(a => {
+                        const symbol = a.delta > 0 ? `↑ raised score by +${a.delta}` : `↓ reduced score by ${a.delta}`;
+                        alertsDiv.innerHTML += `
+                            <div class="border border-emerald-500/30 bg-emerald-950/20 p-2.5 rounded text-[11px]">
+                                <div class="font-bold text-gray-100">${a.full_name} ${symbol} (from ${a.score_before} to ${a.score_after})</div>
+                                <div class="text-gray-400 text-[10px] mt-1">Recent updates: ${a.recent_signals.join(' • ')}</div>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (err) {
+                console.error("Error loading watchlist:", err);
+            }
+        }
+
+        async function removeWatchlist(candId) {
+            await fetch(`/api/watchlist/${candId}`, { method: 'DELETE' });
+            loadWatchlist();
+        }
+
+        // ================= BACKTESTING =================
+        async function loadBacktesting() {
+            try {
+                const res = await fetch('/api/backtest/results');
+                const data = await res.json();
+                
+                document.getElementById('bt-precision').innerText = `${data.metrics.precision_6m}%`;
+                document.getElementById('bt-recall-6m').innerText = `${data.metrics.recall_6m}%`;
+                document.getElementById('bt-recall-3m').innerText = `${data.metrics.recall_3m}%`;
+                document.getElementById('bt-lead-time').innerText = data.metrics.median_lead_time_months;
+
+                const tbody = document.getElementById('backtest-rows');
+                tbody.innerHTML = '';
+                
+                data.cohort_results.forEach(r => {
+                    const rowColor = r.false_positive ? 'border-l-4 border-yellow-500 bg-yellow-500/5' : 'border-l-4 border-emerald-500 bg-emerald-500/5';
+                    tbody.innerHTML += `
+                        <tr class="border-b border-[#1f2937] hover:bg-[#0b121e] ${rowColor} text-[11px]">
+                            <td class="p-3 font-bold text-gray-200">${r.full_name}</td>
+                            <td class="p-3">${r.funded ? '<span class="text-emerald-400 font-bold">Announced Raise</span>' : '<span class="text-yellow-500">Unfunded/False Positive</span>'}</td>
+                            <td class="p-3 text-center text-gray-400">${r.score_12m}</td>
+                            <td class="p-3 text-center font-bold text-gray-300">${r.score_6m}</td>
+                            <td class="p-3 text-center font-bold text-emerald-400">${r.score_3m}</td>
+                            <td class="p-3 font-semibold text-emerald-400">${r.detected_early ? 'Detected Pre-Funding' : 'Missed'}</td>
+                            <td class="p-3 text-gray-500">${r.false_positive_category || 'N/A (True Positive)'}</td>
+                        </tr>
+                    `;
+                });
+
+                // Generate Trajectory Chart
+                renderTrajectoryChart(data.cohort_results);
+                // Generate FP Chart
+                renderFPChart(data.cohort_results);
+            } catch (err) {
+                console.error("Error loading backtesting results:", err);
+            }
+        }
+
+        function renderTrajectoryChart(cohort) {
+            const chartDom = document.getElementById('bt-trajectory-chart');
+            const myChart = echarts.init(chartDom, 'dark');
+            
+            const series = cohort.map(p => {
+                return {
+                    name: p.full_name,
+                    type: 'line',
+                    data: [p.score_12m, p.score_6m, p.score_3m],
+                    smooth: true,
+                    lineStyle: { width: p.funded ? 3 : 1, type: p.funded ? 'solid' : 'dashed' }
+                };
+            });
+            
+            const option = {
+                backgroundColor: '#05070b',
+                tooltip: { trigger: 'axis' },
+                xAxis: {
+                    type: 'category',
+                    data: ['T-12 Months', 'T-6 Months', 'T-3 Months'],
+                    axisLabel: { color: '#6b7280', fontSize: 9 }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 0,
+                    max: 100,
+                    axisLabel: { color: '#6b7280', fontSize: 9 }
+                },
+                series: series
+            };
+            myChart.setOption(option);
+        }
+
+        function renderFPChart(cohort) {
+            const chartDom = document.getElementById('bt-fp-chart');
+            const myChart = echarts.init(chartDom, 'dark');
+            
+            const option = {
+                backgroundColor: '#05070b',
+                tooltip: { trigger: 'item' },
+                series: [
+                    {
+                        name: 'False Positive Reasons',
+                        type: 'pie',
+                        radius: '50%',
+                        data: [
+                            { value: 45, name: 'Consulting/Advisory' },
+                            { value: 25, name: 'Corporate Intrapreneur' },
+                            { value: 15, name: 'Academic Researcher' },
+                            { value: 15, name: 'Side Project Only' }
+                        ],
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            }
+                        },
+                        label: { color: '#6b7280', fontSize: 9 }
+                    }
+                ]
+            };
+            myChart.setOption(option);
+        }
+
+        // ================= WEEKLY BRIEF =================
+        async function loadWeeklyReport() {
+            try {
+                // Populate dynamic transitions in weekly report document
+                const res = await fetch('/api/people');
+                const list = await res.json();
+                
+                const weeklyDiv = document.getElementById('weekly-transitions');
+                weeklyDiv.innerHTML = '';
+                
+                const highEmergers = list.filter(p => p.emergence_score >= 70);
+                if (highEmergers.length === 0) {
+                    weeklyDiv.innerHTML = '<p class="text-gray-500 italic">No significant transitions recorded this week.</p>';
+                    return;
+                }
+                
+                highEmergers.forEach(p => {
+                    const archBadges = p.archetypes.map(a => `<span class="bg-gray-800 text-gray-400 border border-gray-700 px-1 py-0.5 rounded text-[8px] mr-1 uppercase">${a}</span>`).join('');
+                    
+                    weeklyDiv.innerHTML += `
+                        <div class="border border-[#1f2937] p-3 rounded bg-[#0b0f19]/50">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-bold text-gray-200">${p.full_name} (${p.current_role})</h4>
+                                    <p class="text-gray-400 mt-1">${p.location} • Signals: ${p.domains.join(', ')}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-emerald-400 font-bold text-sm">${p.emergence_score} FES</span>
+                                    <div class="text-[9px] text-gray-500">${p.signal_velocity} VELOCITY</div>
+                                </div>
+                            </div>
+                            <div class="mt-2">${archBadges}</div>
+                        </div>
+                    `;
+                });
+
+                // Update Report Date to today
+                const now = new Date();
+                const options = { year: 'numeric', month: 'long', day: 'numeric' };
+                document.getElementById('report-date-str').innerText = now.toLocaleDateString('en-US', options).toUpperCase() + ' • ISSUE #34';
+            } catch (err) {
+                console.error("Error loading weekly report:", err);
+            }
+        }
+
+        // Initial Load
+        loadCandidates();
+    </script>
+</body>
+</html>
