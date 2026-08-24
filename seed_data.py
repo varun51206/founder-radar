@@ -3,6 +3,7 @@ from datetime import datetime, date, timedelta
 from database import SessionLocal, init_db, Person, Company, Event, Relationship, Evidence, Thesis, Watchlist
 
 def seed():
+    init_db() # Create tables if they do not exist
     session = SessionLocal()
     
     # Clear existing data
